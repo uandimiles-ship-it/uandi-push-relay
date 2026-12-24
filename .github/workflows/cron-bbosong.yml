@@ -1,0 +1,32 @@
+name: cron-bbosong
+on:
+  schedule:
+    # 07:20 KST = 22:20 UTC (전날)
+    - cron: "20 22 * * *"
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: dry run (auth check only)
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: cron-bbosong
+  cancel-in-progress: false
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Call bbosong lounge digest
+        env:
+          SECRET: ${{ secrets.BBOSONG_CRON_SECRET }}
+          INPUT_DRY: ${{ inputs.dry }}
+        run: |
+          set -u
+          DRY=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$INPUT_DRY" = "true" ]; then DRY="?dry=1"; fi
+          echo "== sendLoungeDigestHttp dry=${DRY:-0}"
+          curl -fsS -X POST --max-time 560 -H "x-cron-secret: $SECRET" "https://us-central1-bbosong-app.cloudfunctions.net/sendLoungeDigestHttp$DRY"
+          echo " OK sendLoungeDigestHttp"

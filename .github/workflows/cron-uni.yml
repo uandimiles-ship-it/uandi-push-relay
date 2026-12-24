@@ -1,0 +1,77 @@
+name: cron-uni
+on:
+  schedule:
+    - cron: "30 10 * * *"
+    - cron: "10,40 * * * *"
+    - cron: "30 * * * *"
+    - cron: "0 3 * * *"
+    - cron: "0 12 * * *"
+    - cron: "0 9 * * *"
+    - cron: "0 13 * * *"
+    - cron: "0 10 * * *"
+    - cron: "15 19 * * *"
+    - cron: "0 11 * * *"
+    - cron: "0 0 * * *"
+    - cron: "25 * * * *"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: endpoint name (blank = all dry-run)
+        required: false
+        default: ''
+      dry:
+        description: dry run (auth check only)
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: cron-uni
+  cancel-in-progress: false
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Call scheduled endpoints
+        env:
+          BASE: https://asia-northeast3-uandimiles.cloudfunctions.net
+          SECRET: ${{ secrets.UNI_CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_JOB: ${{ inputs.job }}
+          INPUT_DRY: ${{ inputs.dry }}
+        run: |
+          set -u
+          declare -A MAP=(
+            ["30 10 * * *"]="counselingPushCheck"
+            ["10,40 * * * *"]="retryProfilePhotoVerification"
+            ["30 * * * *"]="autoRejectUnreviewedDocumentVerifications"
+            ["0 3 * * *"]="chatInactivityRemind"
+            ["0 12 * * *"]="meetingDigestSend"
+            ["0 9 * * *"]="loungeCategoryDigestCheck selfDatingDigestCheck dailyProfilePush"
+            ["0 13 * * *"]="loungeCategoryDigestSend selfDatingDigestSend"
+            ["0 10 * * *"]="gatheringDigestSend"
+            ["15 19 * * *"]="liftExpiredSuspends"
+            ["0 11 * * *"]="loungeInviteEveningPush"
+            ["0 0 * * *"]="birthdayPush"
+            ["25 * * * *"]="autoFinalizeUnreviewedProfilePhotoVerification"
+          )
+          ALL="autoFinalizeUnreviewedProfilePhotoVerification autoRejectUnreviewedDocumentVerifications birthdayPush chatInactivityRemind counselingPushCheck dailyProfilePush gatheringDigestSend liftExpiredSuspends loungeCategoryDigestCheck loungeCategoryDigestSend loungeInviteEveningPush meetingDigestSend retryProfilePhotoVerification selfDatingDigestCheck selfDatingDigestSend"
+          DRY=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ -n "$INPUT_JOB" ]; then TARGETS="$INPUT_JOB"; else TARGETS="$ALL"; fi
+            if [ "$INPUT_DRY" = "true" ]; then DRY="1"; fi
+          else
+            TARGETS="${MAP[$SCHEDULE]:-}"
+            if [ -z "$TARGETS" ]; then echo "unknown schedule: $SCHEDULE"; exit 1; fi
+          fi
+          FAIL=0
+          for ep in $TARGETS; do
+            echo "== $ep dry=${DRY:-0}"
+            if curl -fsS -X POST --max-time 560 -H "x-cron-secret: $SECRET" ${DRY:+-H "x-cron-dry: 1"} "$BASE/$ep"; then
+              echo " OK $ep"
+            else
+              echo " FAIL $ep"; FAIL=1
+            fi
+          done
+          exit $FAIL

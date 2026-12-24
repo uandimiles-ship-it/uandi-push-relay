@@ -1,0 +1,63 @@
+name: cron-gangnam
+on:
+  schedule:
+    - cron: "5 22 * * *"
+    - cron: "0 * * * *"
+    - cron: "40 21 * * 5"
+    - cron: "50 21 * * 4"
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: endpoint name (blank = all dry-run)
+        required: false
+        default: ''
+      dry:
+        description: dry run (auth check only)
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: cron-gangnam
+  cancel-in-progress: false
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Call scheduled endpoints
+        env:
+          BASE: https://us-central1-gangnam-ticket-2026.cloudfunctions.net
+          SECRET: ${{ secrets.GANGNAM_CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_JOB: ${{ inputs.job }}
+          INPUT_DRY: ${{ inputs.dry }}
+        run: |
+          set -u
+          declare -A MAP=(
+            ["5 22 * * *"]="dailyWeatherPush"
+            ["0 * * * *"]="liftExpiredSuspensions"
+            ["40 21 * * 5"]="weeklyYoutubeCollect"
+            ["50 21 * * 4"]="weeklyNewsCollect"
+            ["0 23 * * *"]="loungePushDigest"
+          )
+          ALL="dailyWeatherPush liftExpiredSuspensions loungePushDigest weeklyNewsCollect weeklyYoutubeCollect"
+          DRY=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ -n "$INPUT_JOB" ]; then TARGETS="$INPUT_JOB"; else TARGETS="$ALL"; fi
+            if [ "$INPUT_DRY" = "true" ]; then DRY="1"; fi
+          else
+            TARGETS="${MAP[$SCHEDULE]:-}"
+            if [ -z "$TARGETS" ]; then echo "unknown schedule: $SCHEDULE"; exit 1; fi
+          fi
+          FAIL=0
+          for ep in $TARGETS; do
+            echo "== $ep dry=${DRY:-0}"
+            if curl -fsS -X POST --max-time 560 -H "x-cron-secret: $SECRET" ${DRY:+-H "x-cron-dry: 1"} "$BASE/$ep"; then
+              echo " OK $ep"
+            else
+              echo " FAIL $ep"; FAIL=1
+            fi
+          done
+          exit $FAIL

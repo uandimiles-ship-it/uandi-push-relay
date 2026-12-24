@@ -1,0 +1,83 @@
+name: cron-nowai
+on:
+  schedule:
+    - cron: "50 9 * * 0"
+    - cron: "45 10 * * 6"
+    - cron: "0,30 * * * *"
+    - cron: "0 23,5,12 * * *"
+    - cron: "50 9 * * *"
+    - cron: "50 9 * * 6"
+    - cron: "45 10 * * 5"
+    - cron: "0 1 * * 1"
+    - cron: "0 23,11 * * *"
+    - cron: "0 22 * * *"
+    - cron: "10 15 28-31 * *"
+    - cron: "45 10 * * 0"
+    - cron: "50 21 * * *"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: endpoint name (blank = all dry-run)
+        required: false
+        default: ''
+      dry:
+        description: dry run (auth check only)
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: cron-nowai
+  cancel-in-progress: false
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Call scheduled endpoints
+        env:
+          BASE: https://asia-northeast3-now-ai-5866c.cloudfunctions.net
+          SECRET: ${{ secrets.NOWAI_CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_JOB: ${{ inputs.job }}
+          INPUT_DRY: ${{ inputs.dry }}
+        run: |
+          set -u
+          declare -A MAP=(
+            ["50 9 * * 0"]="extractWeeklyVideos"
+            ["45 10 * * 6"]="publishDesignatedYoutuber"
+            ["0,30 * * * *"]="autoPruneLounge"
+            ["0 23,5,12 * * *"]="autoManageNews"
+            ["50 9 * * *"]="extractAdminYoutuber"
+            ["50 9 * * 6"]="extractDesignatedYoutuber"
+            ["45 10 * * 5"]="publishAdminYoutuber"
+            ["0 1 * * 1"]="discoverFirebaseAppsMonthly"
+            ["0 23,11 * * *"]="watchSparkQuota"
+            ["0 22 * * *"]="scheduleNewsPublish_morning7"
+            ["10 15 28-31 * *"]="resetBudgetLockMonthly"
+            ["45 10 * * 0"]="publishWeeklyVideos"
+            ["50 21 * * *"]="scheduleNewsExtract_morning7"
+          )
+          ALL="autoManageNews autoPruneLounge discoverFirebaseAppsMonthly extractAdminYoutuber extractDesignatedYoutuber extractWeeklyVideos publishAdminYoutuber publishDesignatedYoutuber publishWeeklyVideos resetBudgetLockMonthly scheduleNewsExtract_morning7 scheduleNewsPublish_morning7 watchSparkQuota"
+          DRY=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ -n "$INPUT_JOB" ]; then TARGETS="$INPUT_JOB"; else TARGETS="$ALL"; fi
+            if [ "$INPUT_DRY" = "true" ]; then DRY="1"; fi
+          else
+            TARGETS="${MAP[$SCHEDULE]:-}"
+            if [ -z "$TARGETS" ]; then echo "unknown schedule: $SCHEDULE"; exit 1; fi
+          fi
+          if [ "$SCHEDULE" = "10 15 28-31 * *" ]; then
+            KST_DAY=$(TZ=Asia/Seoul date +%d)
+            if [ "$KST_DAY" != "01" ]; then echo "not KST 1st, skip resetBudgetLockMonthly"; exit 0; fi
+          fi
+          FAIL=0
+          for ep in $TARGETS; do
+            echo "== $ep dry=${DRY:-0}"
+            if curl -fsS -X POST --max-time 560 -H "x-cron-secret: $SECRET" ${DRY:+-H "x-cron-dry: 1"} "$BASE/$ep"; then
+              echo " OK $ep"
+            else
+              echo " FAIL $ep"; FAIL=1
+            fi
+          done
+          exit $FAIL

@@ -2,12 +2,12 @@ name: cron-nowai
 on:
   schedule:
     - cron: "50 9 * * 0"
-    - cron: "0,30 * * * *"
-    - cron: "0 23,5,12 * * *"
+    - cron: "7,37 * * * *"
+    - cron: "8 23,5,12 * * *"
     - cron: "50 9 * * *"
     - cron: "50 9 * * 6"
-    - cron: "0 1 * * 1"
-    - cron: "0 23,11 * * *"
+    - cron: "9 1 * * 1"
+    - cron: "9 23,11 * * *"
     - cron: "10 15 28-31 * *"
   workflow_dispatch:
     inputs:
@@ -41,13 +41,13 @@ jobs:
           declare -A MAP=(
             ["50 9 * * 0"]="extractWeeklyVideos"
             ["45 10 * * 6"]="publishDesignatedYoutuber"
-            ["0,30 * * * *"]="autoPruneLounge"
-            ["0 23,5,12 * * *"]="autoManageNews"
+            ["7,37 * * * *"]="autoPruneLounge"
+            ["8 23,5,12 * * *"]="autoManageNews"
             ["50 9 * * *"]="extractAdminYoutuber"
             ["50 9 * * 6"]="extractDesignatedYoutuber"
             ["45 10 * * 5"]="publishAdminYoutuber"
-            ["0 1 * * 1"]="discoverFirebaseAppsMonthly"
-            ["0 23,11 * * *"]="watchSparkQuota"
+            ["9 1 * * 1"]="discoverFirebaseAppsMonthly"
+            ["9 23,11 * * *"]="watchSparkQuota"
             ["0 22 * * *"]="scheduleNewsPublish_morning7"
             ["10 15 28-31 * *"]="resetBudgetLockMonthly"
             ["45 10 * * 0"]="publishWeeklyVideos"

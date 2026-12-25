@@ -1,7 +1,7 @@
 name: cron-gangnam
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "7 * * * *"
     - cron: "40 21 * * 5"
     - cron: "50 21 * * 4"
   workflow_dispatch:
@@ -35,7 +35,7 @@ jobs:
           set -u
           declare -A MAP=(
             ["5 22 * * *"]="dailyWeatherPush"
-            ["0 * * * *"]="liftExpiredSuspensions"
+            ["7 * * * *"]="liftExpiredSuspensions"
             ["40 21 * * 5"]="weeklyYoutubeCollect"
             ["50 21 * * 4"]="weeklyNewsCollect"
             ["0 23 * * *"]="loungePushDigest"

@@ -3,7 +3,7 @@ on:
   schedule:
     # 08:00 KST = 23:00 UTC (전날) 라운지 묶음 푸시
     # 20:00 KST = 11:00 UTC 출석 푸시 (서버 no-op, 로컬 알림 단일화)
-    - cron: "0 11 * * *"
+    - cron: "8 11 * * *"
   workflow_dispatch:
     inputs:
       dry:
@@ -40,6 +40,6 @@ jobs:
             call dailyAttendancePushHttp
           elif [ "$SCHEDULE" = "0 23 * * *" ]; then
             call loungePushDigestHttp
-          elif [ "$SCHEDULE" = "0 11 * * *" ]; then
+          elif [ "$SCHEDULE" = "8 11 * * *" ]; then
             call dailyAttendancePushHttp
           fi

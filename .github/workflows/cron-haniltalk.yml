@@ -1,0 +1,46 @@
+name: cron-haniltalk
+on:
+  schedule:
+    # 08:00 KST = 23:00 UTC (전날) 라운지 묶음 푸시
+    - cron: "0 23 * * *"
+    # 20:00 KST = 11:00 UTC 출석 푸시 (서버 no-op, 로컬 알림 단일화)
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: dry run (auth check only)
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: cron-haniltalk
+  cancel-in-progress: false
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Call haniltalk cron endpoints
+        env:
+          SECRET: ${{ secrets.HANILTALK_CRON_SECRET }}
+          INPUT_DRY: ${{ inputs.dry }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          set -u
+          DRY=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$INPUT_DRY" = "true" ]; then DRY="?dry=1"; fi
+          BASE="https://us-central1-haniltalk-app.cloudfunctions.net"
+          call() {
+            echo "== $1 dry=${DRY:-0}"
+            curl -fsS -X POST --max-time 560 -H "x-cron-secret: $SECRET" "$BASE/$1$DRY"
+            echo " OK $1"
+          }
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            call loungePushDigestHttp
+            call dailyAttendancePushHttp
+          elif [ "$SCHEDULE" = "0 23 * * *" ]; then
+            call loungePushDigestHttp
+          elif [ "$SCHEDULE" = "0 11 * * *" ]; then
+            call dailyAttendancePushHttp
+          fi

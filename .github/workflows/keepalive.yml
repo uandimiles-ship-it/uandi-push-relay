@@ -1,7 +1,5 @@
-name: keepalive
+﻿name: keepalive
 on:
-  schedule:
-    - cron: "17 3 1 * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,3 +16,4 @@ jobs:
           git add .keepalive
           git commit -m "chore: monthly keepalive" || echo "no change"
           git push
+

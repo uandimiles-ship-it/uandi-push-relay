@@ -1,17 +1,5 @@
-name: cron-uni
+﻿name: cron-uni
 on:
-  schedule:
-    - cron: "37 10 * * *"
-    - cron: "10,40 * * * *"
-    - cron: "37 * * * *"
-    - cron: "7 3 * * *"
-    - cron: "7 12 * * *"
-    - cron: "7 9 * * *"
-    - cron: "7 13 * * *"
-    - cron: "7 10 * * *"
-    - cron: "15 19 * * *"
-    - cron: "7 0 * * *"
-    - cron: "25 * * * *"
   workflow_dispatch:
     inputs:
       job:
@@ -74,3 +62,4 @@ jobs:
             fi
           done
           exit $FAIL
+

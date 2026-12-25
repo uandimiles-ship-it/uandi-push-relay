@@ -1,9 +1,7 @@
-name: cron-haniltalk
+﻿name: cron-haniltalk
 on:
-  schedule:
-    # 08:00 KST = 23:00 UTC (전날) 라운지 묶음 푸시
-    # 20:00 KST = 11:00 UTC 출석 푸시 (서버 no-op, 로컬 알림 단일화)
-    - cron: "8 11 * * *"
+    # 08:00 KST = 23:00 UTC (?꾨궇) ?쇱슫吏 臾띠쓬 ?몄떆
+    # 20:00 KST = 11:00 UTC 異쒖꽍 ?몄떆 (?쒕쾭 no-op, 濡쒖뺄 ?뚮┝ ?⑥씪??
   workflow_dispatch:
     inputs:
       dry:
@@ -43,3 +41,4 @@ jobs:
           elif [ "$SCHEDULE" = "8 11 * * *" ]; then
             call dailyAttendancePushHttp
           fi
+

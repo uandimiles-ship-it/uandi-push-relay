@@ -1,9 +1,5 @@
-name: cron-gangnam
+﻿name: cron-gangnam
 on:
-  schedule:
-    - cron: "7 * * * *"
-    - cron: "40 21 * * 5"
-    - cron: "50 21 * * 4"
   workflow_dispatch:
     inputs:
       job:
@@ -59,3 +55,4 @@ jobs:
             fi
           done
           exit $FAIL
+

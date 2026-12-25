@@ -1,7 +1,6 @@
 name: cron-gangnam
 on:
   schedule:
-    - cron: "5 22 * * *"
     - cron: "0 * * * *"
     - cron: "40 21 * * 5"
     - cron: "50 21 * * 4"
